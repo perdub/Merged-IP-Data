@@ -56,7 +56,10 @@ jobs:
             echo "Error: Output file is too small (< 1MB), likely corrupted"
             exit 1
           fi
-          
+
+          sha256sum "Merged-IP.mmdb" > "Merged-IP.mmdb.sha256"
+          cat "Merged-IP.mmdb.sha256"
+
           echo "Output file verified successfully"
 
       - name: Set release variables
@@ -97,16 +100,9 @@ jobs:
             ```
           files: |
             Merged-IP.mmdb
+            Merged-IP.mmdb.sha256
           make_latest: true
           fail_on_unmatched_files: true
-
-      - name: Remove old Releases
-        uses: dev-drprasad/delete-older-releases@v0.3.4
-        with:
-          keep_latest: 2
-          delete_tags: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Delete workflow runs
         uses: Mattraks/delete-workflow-runs@v2
