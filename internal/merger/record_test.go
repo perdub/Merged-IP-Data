@@ -38,6 +38,11 @@ func TestToMMDBTypeSkipsEmptyNames(t *testing.T) {
 		},
 	}
 
+	if got := record.ToMMDBType(); got != nil {
+		t.Fatalf("ToMMDBType() = %#v, want nil when English name is empty and non-English names are stripped", got)
+	}
+
+	record.City.Names["en"] = "Beijing"
 	mmdbRecord := record.ToMMDBType()
 	city, ok := mmdbRecord[keyCity].(mmdbtype.Map)
 	if !ok {
@@ -47,11 +52,11 @@ func TestToMMDBTypeSkipsEmptyNames(t *testing.T) {
 	if !ok {
 		t.Fatalf("names = %#v, want map", city[keyNames])
 	}
-	if _, ok := names[mmdbtype.String("en")]; ok {
-		t.Fatalf("names = %#v, want empty English name omitted", names)
+	if _, ok := names[mmdbtype.String("zh-CN")]; ok {
+		t.Fatalf("names = %#v, want non-English name omitted", names)
 	}
-	if got := names[mmdbtype.String("zh-CN")]; got != mmdbtype.String("Beijing") {
-		t.Fatalf("zh-CN name = %#v, want Beijing", got)
+	if got := names[mmdbtype.String("en")]; got != mmdbtype.String("Beijing") {
+		t.Fatalf("en name = %#v, want Beijing", got)
 	}
 }
 

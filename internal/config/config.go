@@ -59,16 +59,9 @@ const (
 	OutputFile = "Merged-IP.mmdb"
 )
 
-// Supported languages for multi-language names
+// Supported languages for names (slim build: English only)
 var SupportedLanguages = []string{
-	"de",    // German
-	"en",    // English
-	"es",    // Spanish
-	"fr",    // French
-	"ja",    // Japanese
-	"pt-BR", // Portuguese (Brazil)
-	"ru",    // Russian
-	"zh-CN", // Chinese (Simplified)
+	"en", // English
 }
 
 // Database metadata

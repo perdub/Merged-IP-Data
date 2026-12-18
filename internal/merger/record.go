@@ -41,24 +41,12 @@ func hasSubdivisions(subdivisions []SubdivisionRecord) bool {
 }
 
 func namesToMMDBType(source map[string]string) mmdbtype.Map {
-	count := 0
-	for lang, name := range source {
-		if lang != "" && name != "" {
-			count++
-		}
+	if name, ok := source["en"]; ok && name != "" {
+		names := makeMMDBMap(1)
+		names[mmdbtype.String(interner.Intern("en"))] = mmdbtype.String(interner.Intern(name))
+		return names
 	}
-	if count == 0 {
-		return nil
-	}
-
-	names := makeMMDBMap(count)
-	for lang, name := range source {
-		if lang == "" || name == "" {
-			continue
-		}
-		names[mmdbtype.String(interner.Intern(lang))] = mmdbtype.String(interner.Intern(name))
-	}
-	return names
+	return nil
 }
 
 // Pre-defined mmdbtype.String keys to avoid repeated allocations.
@@ -168,41 +156,19 @@ type ProxyRecord struct {
 	IsAnonymous bool `maxminddb:"is_anonymous"`
 }
 
-// ToMMDBType converts the MergedRecord to mmdbtype.Map for insertion into the database.
-// Only non-empty fields are included to minimize database size.
+// ToMMDBType converts the MergedRecord to mmdbtype.Map for insertion into the slim database.
+// Only country, city (English name), ASN/provider, and proxy flags are emitted to minimize size.
 func (r *MergedRecord) ToMMDBType() mmdbtype.Map {
-	// Convert all sub-records first
 	city := r.City.toMMDBType()
-	continent := r.Continent.toMMDBType()
 	country := r.Country.toMMDBType()
-	location := r.Location.toMMDBType()
-	postal := r.Postal.toMMDBType()
-	regCountry := r.RegisteredCountry.toMMDBType()
-	subdivisions := r.subdivisionsToMMDBType()
 	asn := r.ASN.toMMDBType()
 	proxy := r.Proxy.toMMDBType()
 
-	// Count non-nil fields to allocate exact capacity
 	count := 0
 	if city != nil {
 		count++
 	}
-	if continent != nil {
-		count++
-	}
 	if country != nil {
-		count++
-	}
-	if location != nil {
-		count++
-	}
-	if postal != nil {
-		count++
-	}
-	if regCountry != nil {
-		count++
-	}
-	if subdivisions != nil {
 		count++
 	}
 	if asn != nil {
@@ -221,23 +187,8 @@ func (r *MergedRecord) ToMMDBType() mmdbtype.Map {
 	if city != nil {
 		result[keyCity] = city
 	}
-	if continent != nil {
-		result[keyContinent] = continent
-	}
 	if country != nil {
 		result[keyCountry] = country
-	}
-	if location != nil {
-		result[keyLocation] = location
-	}
-	if postal != nil {
-		result[keyPostal] = postal
-	}
-	if regCountry != nil {
-		result[keyRegisteredCountry] = regCountry
-	}
-	if subdivisions != nil {
-		result[keySubdivisions] = subdivisions
 	}
 	if asn != nil {
 		result[keyASN] = asn
@@ -250,29 +201,13 @@ func (r *MergedRecord) ToMMDBType() mmdbtype.Map {
 }
 
 func (c *CityRecord) toMMDBType() mmdbtype.Map {
-	// Count non-empty fields first to avoid over-allocation
 	names := namesToMMDBType(c.Names)
-	count := 0
-	if c.GeonameID != 0 {
-		count++
-	}
-	if names != nil {
-		count++
-	}
-	if count == 0 {
+	if names == nil {
 		return nil
 	}
 
-	result := makeMMDBMap(count)
-
-	if c.GeonameID != 0 {
-		result[keyGeonameID] = mmdbtype.Uint32(c.GeonameID)
-	}
-
-	if names != nil {
-		result[keyNames] = names
-	}
-
+	result := makeMMDBMap(1)
+	result[keyNames] = names
 	return result
 }
 
@@ -311,12 +246,8 @@ func (c *ContinentRecord) toMMDBType() mmdbtype.Map {
 }
 
 func (c *CountryRecord) toMMDBType() mmdbtype.Map {
-	// Count non-empty fields first to avoid over-allocation
 	names := namesToMMDBType(c.Names)
 	count := 0
-	if c.GeonameID != 0 {
-		count++
-	}
 	if c.ISOCode != "" {
 		count++
 	}
@@ -328,10 +259,6 @@ func (c *CountryRecord) toMMDBType() mmdbtype.Map {
 	}
 
 	result := makeMMDBMap(count)
-
-	if c.GeonameID != 0 {
-		result[keyGeonameID] = mmdbtype.Uint32(c.GeonameID)
-	}
 
 	if c.ISOCode != "" {
 		result[keyISOCode] = mmdbtype.String(interner.Intern(c.ISOCode))
